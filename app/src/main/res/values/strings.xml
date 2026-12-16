@@ -1,0 +1,6 @@
+<resources>
+    <string name="app_name">DayTrack</string>
+    <string name="widget_name">DayTrack today</string>
+    <string name="widget_description">The plan, check-ins and review, with one button for the next step.</string>
+    <string name="lock_service_description">DayTrack Focus lock. While a diary photo is overdue, it covers the apps you chose (for example Instagram) with a DayTrack screen. It only notices that one of those apps opened. It reads nothing on the screen and records nothing about other apps.</string>
+</resources>

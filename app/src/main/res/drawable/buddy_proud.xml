@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Buddy, mood "proud": traced from BuddyFace.kt (same shapes, 100 x 100 box). Generated; for widgets, which cannot use a Canvas. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="96dp"
+    android:height="96dp"
+    android:viewportWidth="100"
+    android:viewportHeight="100">
+    <path android:fillColor="#3B2314" android:fillAlpha="0.12" android:pathData="M26,88.5a24,3.2 0 1 0 48,0a24,3.2 0 1 0 -48,0z" />
+    <path android:pathData="M14,46a36,36 0 1 0 72,0a36,36 0 1 0 -72,0z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:type="radial" android:centerX="39.2" android:centerY="33.4" android:gradientRadius="52.56">
+                <item android:offset="0" android:color="#FFF6C9" />
+                <item android:offset="0.5" android:color="#FFD34D" />
+                <item android:offset="1" android:color="#F5A524" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <group android:rotation="-28" android:pivotX="36.6" android:pivotY="25.3">
+        <path android:fillColor="#FFFFFF" android:fillAlpha="0.5" android:pathData="M25.3,25.3a11.3,6.5 0 1 0 22.6,0a11.3,6.5 0 1 0 -22.6,0z" />
+    </group>
+    <path android:fillColor="#FF8F5A" android:fillAlpha="0.5" android:pathData="M21.8,54a6.2,6.2 0 1 0 12.4,0a6.2,6.2 0 1 0 -12.4,0z" />
+    <path android:fillColor="#FF8F5A" android:fillAlpha="0.5" android:pathData="M65.8,54a6.2,6.2 0 1 0 12.4,0a6.2,6.2 0 1 0 -12.4,0z" />
+    <path android:fillColor="#00000000" android:strokeColor="#3B2314" android:strokeWidth="2.8" android:strokeLineCap="round" android:pathData="M33.7,43.5Q38.5,35.5 43.3,43.5" />
+    <path android:fillColor="#00000000" android:strokeColor="#3B2314" android:strokeWidth="2.8" android:strokeLineCap="round" android:pathData="M56.7,43.5Q61.5,35.5 66.3,43.5" />
+    <path android:fillColor="#3B2314" android:pathData="M33.41,57Q50,74.55 66.59,57z" />
+    <path android:fillColor="#00000000" android:strokeColor="#3B2314" android:strokeWidth="3.4" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M33.41,57Q50,74.55 66.59,57" />
+    <path android:fillColor="#00000000" android:strokeColor="#FFFFFF" android:strokeWidth="1.6" android:strokeLineCap="round" android:strokeLineJoin="round" android:strokeAlpha="0.9" android:pathData="M83,17.5Q83,24 89.5,24Q83,24 83,30.5Q83,24 76.5,24Q83,24 83,17.5z" />
+    <path android:fillColor="#FFC531" android:pathData="M83,17.5Q83,24 89.5,24Q83,24 83,30.5Q83,24 76.5,24Q83,24 83,17.5z" />
+    <path android:fillColor="#00000000" android:strokeColor="#FFFFFF" android:strokeWidth="1.6" android:strokeLineCap="round" android:strokeLineJoin="round" android:strokeAlpha="0.9" android:pathData="M17,23.5Q17,28 21.5,28Q17,28 17,32.5Q17,28 12.5,28Q17,28 17,23.5z" />
+    <path android:fillColor="#FFC531" android:pathData="M17,23.5Q17,28 21.5,28Q17,28 17,32.5Q17,28 12.5,28Q17,28 17,23.5z" />
+    <path android:fillColor="#00000000" android:strokeColor="#FFFFFF" android:strokeWidth="1.6" android:strokeLineCap="round" android:strokeLineJoin="round" android:strokeAlpha="0.9" android:pathData="M90,36.5Q90,40 93.5,40Q90,40 90,43.5Q90,40 86.5,40Q90,40 90,36.5z" />
+    <path android:fillColor="#FFC531" android:pathData="M90,36.5Q90,40 93.5,40Q90,40 90,43.5Q90,40 86.5,40Q90,40 90,36.5z" />
+</vector>

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Dark values for the widget picker preview. -->
+    <color name="dt_preview_surface">#1C1A2E</color>
+    <color name="dt_preview_text">#F2F0FF</color>
+    <color name="dt_preview_text_secondary">#B4AFD6</color>
+    <color name="dt_preview_primary">#A99BFF</color>
+    <color name="dt_preview_on_primary">#17152B</color>
+    <color name="dt_preview_track">#2A2742</color>
+    <color name="dt_preview_late_bg">#3A2C14</color>
+    <color name="dt_preview_late_text">#FFC069</color>
+    <color name="dt_preview_done">#6EE7A8</color>
+</resources>

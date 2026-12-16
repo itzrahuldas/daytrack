@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Fallback picker image for launchers that ignore previewLayout: the card, Buddy and the button. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:drawable="@drawable/widget_preview_background" />
+    <item
+        android:start="14dp"
+        android:gravity="start|center_vertical"
+        android:height="72dp"
+        android:width="72dp"
+        android:drawable="@drawable/buddy_happy" />
+    <item
+        android:bottom="16dp"
+        android:end="16dp"
+        android:gravity="end|bottom"
+        android:height="32dp"
+        android:width="96dp"
+        android:drawable="@drawable/widget_preview_button" />
+</layer-list>

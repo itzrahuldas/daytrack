@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Themed icon: Buddy's face as one colour, with the eyes and the smile cut out. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <group android:scaleX="0.74" android:scaleY="0.74" android:translateX="17" android:translateY="20">
+        <path android:fillColor="#FF000000" android:fillType="evenOdd" android:pathData="M14,46a36,36 0 1 0 72,0a36,36 0 1 0 -72,0zM34.3,42a4.2,5.6 0 1 0 8.4,0a4.2,5.6 0 1 0 -8.4,0zM57.3,42a4.2,5.6 0 1 0 8.4,0a4.2,5.6 0 1 0 -8.4,0zM34.2,54.5Q50,70.5 65.8,54.5Q50,76 34.2,54.5z" />
+    </group>
+</vector>

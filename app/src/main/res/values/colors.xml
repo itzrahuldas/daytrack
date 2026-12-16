@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The brand purple behind Buddy in the app icon. -->
+    <color name="ic_launcher_background">#5B3DF5</color>
+
+    <!-- Only for the widget picker preview (the real widget takes its colours from DayTrackColors in code). Light values. -->
+    <color name="dt_preview_surface">#FFFFFF</color>
+    <color name="dt_preview_text">#17152B</color>
+    <color name="dt_preview_text_secondary">#5E5A78</color>
+    <color name="dt_preview_primary">#5B3DF5</color>
+    <color name="dt_preview_on_primary">#FFFFFF</color>
+    <color name="dt_preview_track">#ECEAF3</color>
+    <color name="dt_preview_late_bg">#FFF1DC</color>
+    <color name="dt_preview_late_text">#9A4A00</color>
+    <color name="dt_preview_done">#0B6B3F</color>
+</resources>
