@@ -86,7 +86,7 @@ class TodayWidget : GlanceAppWidget() {
             val streak by produceState(initialStreak, state, diamonds) { value = repository.streakInfo(today) }
             val now = ZonedDateTime.now(clock)
             val mood by produceState<com.example.daytrack.ui.components.BuddyMood?>(null, state, settings) { value = container.moodEngine.current(now) }
-            val model = buildWidgetModel(now, state, settings, streak.streak, streak.diamonds, mood)
+            val model = buildWidgetModel(now, state, settings, streak.streak, streak.diamonds, mood, com.example.daytrack.util.SystemElapsedClock.millis())
             WidgetContent(context, today, model)
         }
     }

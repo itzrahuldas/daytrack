@@ -80,8 +80,8 @@ class NudgeScheduler(
             else -> {
                 val streak = repository.streakInfo(today)
                 val mood = moodEngine.current(now)
-                val model = buildTodayModel(now, state, settings, streak.streak, streak.diamonds, mood)
-                val widget = buildWidgetModel(now, state, settings, streak.streak, streak.diamonds, mood)
+                val model = buildTodayModel(now, state, settings, streak.streak, streak.diamonds, mood, com.example.daytrack.util.SystemElapsedClock.millis())
+                val widget = buildWidgetModel(now, state, settings, streak.streak, streak.diamonds, mood, com.example.daytrack.util.SystemElapsedClock.millis())
                 val nextPending = state.checkIns.filter { it.status == Status.PENDING }
                     .map { it to today.atTime(it.slotTime).atZone(now.zone) }
                     .firstOrNull { it.second.isAfter(now) }

@@ -93,8 +93,16 @@ internal fun minutesLate(due: ZonedDateTime, doneAt: Instant, zone: ZoneId): Int
  * On a holiday there are no rows and no next action. The next action follows the widget's order: the morning plan, then
  * a check-in whose time has passed, then the review once it is due, then the next check-in, then the review.
  */
-fun buildTodayModel(now: ZonedDateTime, state: DayState, settings: Settings, streak: Int, diamonds: Int, mood: BuddyMood? = null): TodayModel {
-    val widget = buildWidgetModel(now, state, settings, streak, diamonds, mood)
+fun buildTodayModel(
+    now: ZonedDateTime,
+    state: DayState,
+    settings: Settings,
+    streak: Int,
+    diamonds: Int,
+    mood: BuddyMood? = null,
+    elapsedNow: Long? = null,
+): TodayModel {
+    val widget = buildWidgetModel(now, state, settings, streak, diamonds, mood, elapsedNow)
     val date = state.day.date
     val zone = now.zone
     val schedule = state.day.scheduleIn(settings)

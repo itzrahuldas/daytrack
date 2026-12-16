@@ -30,7 +30,7 @@ class DayRepository(
 
     /**
      * Creates the [Day] row for [date] and one CheckIn per slot of the day's schedule, if they are missing.
-     * Safe to call repeatedly.
+     * Safe to call repeatedly. A [date] after today is ignored: no row is ever created for a day that has not come.
      *
      * The day records which schedule it uses (weekday or weekend) and keeps a copy. A changed schedule replaces that copy
      * only for today (and only while nothing has fired yet) and for future days, never for past days; while the copy
@@ -43,6 +43,8 @@ class DayRepository(
         val settings = settingsStore.settings.first()
         val now = ZonedDateTime.now(clock)
         val today = now.toLocalDate()
+        // A day that has not come never gets a row: one would only exist because the phone's clock was ahead once.
+        if (date.isAfter(today)) return
         db.withTransaction {
             val kind = settings.kindFor(date)
             val current = settings.scheduleOf(kind)

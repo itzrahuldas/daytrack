@@ -83,6 +83,8 @@ data class Settings(
     val currentQuote: String? = null,
     /** When the next Buddy nudge is planned (the middle of its 10-minute window), or null. */
     val nudgeAt: Instant? = null,
+    /** The last check-in reminder shown, with the elapsed-time clock at that moment (guards the snooze gap). */
+    val lastReminder: ReminderMark? = null,
 ) {
     /** Recognition runs only while Labs and "Read diary photos" are both on. */
     val ocrActive: Boolean get() = labsEnabled && ocrEnabled
@@ -177,6 +179,34 @@ class SettingsStore(private val dataStore: DataStore<Preferences>) {
     suspend fun setMoodMemory(memory: com.example.daytrack.stats.MoodMemory) =
         put(MOOD_MEMORY, "${memory.mood.name}|${memory.since.toEpochMilli()}|${if (memory.overdue) 1 else 0}")
 
+    /** Applies one correction found by the clock sanity check (see util/TimeSanity.kt). */
+    suspend fun applyTimeFix(fix: com.example.daytrack.util.SettingsFix) {
+        dataStore.edit { prefs ->
+            when (fix) {
+                is com.example.daytrack.util.SettingsFix.ClearEmergency -> {
+                    prefs.remove(EMERGENCY_DATE); prefs.remove(EMERGENCY_COUNT); prefs.remove(EMERGENCY_UNTIL); prefs.remove(EMERGENCY_ELAPSED)
+                }
+                is com.example.daytrack.util.SettingsFix.ClearNudgeAt -> prefs.remove(NUDGE_AT)
+                is com.example.daytrack.util.SettingsFix.ResetNudgeCounters -> {
+                    prefs.remove(NUDGE_DATE); prefs[NUDGE_COUNT] = 0; prefs[NUDGE_DISMISSED] = 0
+                }
+                is com.example.daytrack.util.SettingsFix.ClampMoodSince ->
+                    prefs[MOOD_MEMORY]?.let(::decodeMoodMemory)?.let {
+                        prefs[MOOD_MEMORY] = "${it.mood.name}|${fix.to.toEpochMilli()}|${if (it.overdue) 1 else 0}"
+                    }
+                is com.example.daytrack.util.SettingsFix.ClearQuote -> prefs.remove(CURRENT_QUOTE)
+                is com.example.daytrack.util.SettingsFix.ClearSkipToday -> prefs.remove(SKIP_TODAY_DATE)
+                is com.example.daytrack.util.SettingsFix.ClampDiamondNotice -> prefs[DIAMOND_NOTICE_THROUGH] = fix.to.toString()
+                is com.example.daytrack.util.SettingsFix.DropCelebrated -> prefs[CELEBRATED] = (prefs[CELEBRATED] ?: emptySet()) - fix.entries
+                is com.example.daytrack.util.SettingsFix.ClearLastBackup -> prefs.remove(LAST_BACKUP)
+                is com.example.daytrack.util.SettingsFix.ClampBackupStart -> prefs[BACKUP_TRACKING_START] = fix.to.toEpochMilli()
+            }
+        }
+    }
+
+    /** Remembers that a reminder for [checkInId] was shown at [elapsedMs] (SystemClock.elapsedRealtime()). */
+    suspend fun setLastReminder(checkInId: Long, elapsedMs: Long) = put(LAST_REMINDER, "$checkInId|$elapsedMs")
+
     /** Saves the nudge counters of [date]. */
     suspend fun setNudgeCounters(date: LocalDate, count: Int, dismissedInRow: Int) {
         dataStore.edit { prefs ->
@@ -237,14 +267,15 @@ class SettingsStore(private val dataStore: DataStore<Preferences>) {
      * Uses one emergency pass at [now] if one is left today. Reading and writing happen in one DataStore transaction,
      * so two taps cannot use the same pass twice. Returns the new record, or null when none was left.
      */
-    suspend fun useEmergencyPass(now: ZonedDateTime): EmergencyPass? {
+    suspend fun useEmergencyPass(now: ZonedDateTime, elapsedNow: Long? = null): EmergencyPass? {
         var result: EmergencyPass? = null
         dataStore.edit { prefs ->
             val current = prefs.toEmergency()
-            val next = current.use(now) ?: return@edit
+            val next = current.use(now, elapsedNow) ?: return@edit
             prefs[EMERGENCY_DATE] = next.date.toString()
             prefs[EMERGENCY_COUNT] = next.count
             prefs[EMERGENCY_UNTIL] = next.until!!.toEpochMilli()
+            if (elapsedNow != null) prefs[EMERGENCY_ELAPSED] = elapsedNow else prefs.remove(EMERGENCY_ELAPSED)
             result = next
         }
         return result
@@ -254,6 +285,7 @@ class SettingsStore(private val dataStore: DataStore<Preferences>) {
         date = this[EMERGENCY_DATE]?.let(LocalDate::parse),
         count = this[EMERGENCY_COUNT] ?: 0,
         until = this[EMERGENCY_UNTIL]?.let(Instant::ofEpochMilli),
+        startedElapsedMs = this[EMERGENCY_ELAPSED],
     )
 
     private fun Preferences.toHoliday(): Holiday? {
@@ -311,6 +343,7 @@ class SettingsStore(private val dataStore: DataStore<Preferences>) {
             celebrated = this[CELEBRATED] ?: emptySet(),
             pendingCelebration = this[PENDING_CELEBRATION],
             currentQuote = this[CURRENT_QUOTE],
+            lastReminder = this[LAST_REMINDER]?.let(::decodeReminderMark),
             nudgeAt = this[NUDGE_AT]?.let(Instant::ofEpochMilli),
         )
     }
@@ -350,6 +383,8 @@ class SettingsStore(private val dataStore: DataStore<Preferences>) {
         val EMERGENCY_DATE = stringPreferencesKey("emergency_date")
         val EMERGENCY_COUNT = intPreferencesKey("emergency_count")
         val EMERGENCY_UNTIL = longPreferencesKey("emergency_until")
+        val EMERGENCY_ELAPSED = longPreferencesKey("emergency_elapsed")
+        val LAST_REMINDER = stringPreferencesKey("last_reminder")
         val NUDGE_FREQUENCY = stringPreferencesKey("nudge_frequency")
         val QUIET_START = stringPreferencesKey("quiet_start")
         val INCLUDE_QUOTES = booleanPreferencesKey("include_quotes")
@@ -371,6 +406,11 @@ enum class NudgeFrequency(val label: String, val minMinutes: Int, val maxMinutes
     RELAXED("Relaxed (every 2 to 3 h)", 120, 180),
     NORMAL("Normal (every 1 to 2 h)", 60, 120),
 }
+
+private fun decodeReminderMark(text: String): ReminderMark? = runCatching {
+    val (id, elapsed) = text.split('|')
+    ReminderMark(id.toLong(), elapsed.toLong())
+}.getOrNull()
 
 private fun decodeMoodMemory(text: String): com.example.daytrack.stats.MoodMemory? = runCatching {
     val (mood, since, overdue) = text.split('|')

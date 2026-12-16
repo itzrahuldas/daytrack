@@ -151,7 +151,16 @@ private val DATE_FORMAT: DateTimeFormatter = DateTimeFormatter.ofPattern("EEE d 
  * 5. Everything done: "Day done, rated 4/5", opens Today.
  * 6. Otherwise "Next check-in 16:00" (or "Review at 22:00" when no check-in is left), opens Today.
  */
-fun buildWidgetModel(now: ZonedDateTime, state: DayState, settings: Settings, streak: Int, diamonds: Int = 0, mood: BuddyMood? = null): WidgetModel {
+fun buildWidgetModel(
+    now: ZonedDateTime,
+    state: DayState,
+    settings: Settings,
+    streak: Int,
+    diamonds: Int = 0,
+    mood: BuddyMood? = null,
+    /** SystemClock.elapsedRealtime(), for the emergency pass; null: the pass is judged by the wall clock alone. */
+    elapsedNow: Long? = null,
+): WidgetModel {
     val date = state.day.date
     val skipped = state.day.daySkipped || settings.isSkipToday(date)
     val schedule = state.day.scheduleIn(settings)
@@ -272,7 +281,7 @@ fun buildWidgetModel(now: ZonedDateTime, state: DayState, settings: Settings, st
         reviewSaved = state.review != null,
         daySkipped = skipped,
         holiday = holidayEnd != null,
-        focusLocked = lockState(now, state, settings).blocksApps && settings.lockedApps.isNotEmpty(),
+        focusLocked = lockState(now, state, settings, elapsedNow).blocksApps && settings.lockedApps.isNotEmpty(),
         mood = mood ?: widgetMood(holidayEnd != null, skipped, overdueMinutes, reviewDue),
         overdue = overdueMinutes != null,
         overdueMinutes = overdueMinutes ?: 0,

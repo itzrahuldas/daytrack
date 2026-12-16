@@ -217,6 +217,18 @@ is used. Today's QuoteCard keeps a quote for up to 3 hours while the moment stay
 notification (channel "Celebrations" / "Diamonds") with a proud Buddy as large icon and show a Buddy PROUD dialog with confetti on Today.
 Debug has "Buddy: nudge me now" and "Buddy: show a celebration on Today".
 
+15. Clock safety (after a phone clock that ran ahead during testing left an emergency pass in the future; no phase number).
+- util/TimeSanity.kt (pure) and TimeSanityRunner run on every app start and from BootReceiver (TIME_SET, TIMEZONE_CHANGED, boot,
+update). They remove or clamp anything saved that cannot be true at "now": an emergency pass longer than 10 minutes or dated in the
+future, a nudge planned more than 30 hours ahead, nudge counters and back-off of a future date, a mood or quote time in the future,
+Skip today / diamond notices / celebrations / last backup dated in the future, Day rows after today (deleted only if empty; kept and
+logged if they hold a photo, review or typed data), saved-at times and AlarmLog fired-at times after now, quote history after today.
+Every correction is one AlarmLog row of type TIME_SANITY. ensureDay never creates a row for a date after today.
+- Time spans are measured with SystemClock.elapsedRealtime (ElapsedClock), not the wall clock: the emergency pass stores its elapsed
+start, and a snooze reminder that fires less than snoozeMinutes (minus 1 minute) after the previous reminder of that check-in is
+ignored. If the elapsed clock is lower than the saved value the phone restarted, and the wall-clock rule applies (a pass end is
+valid only if it is in the future and within 10 minutes).
+
 ## Tech stack (don't swap anything without asking me)
 - Kotlin, Jetpack Compose, Material 3, a single Activity, Navigation Compose
 - MVVM: ViewModels expose StateFlow; one DayRepository is shared by the UI,

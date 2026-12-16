@@ -7,6 +7,7 @@ import android.util.Log
 import com.example.daytrack.AppContainer
 import com.example.daytrack.DayTrackApp
 import com.example.daytrack.data.Status
+import com.example.daytrack.data.snoozeFiredTooEarly
 import com.example.daytrack.util.toHHmm
 import com.example.daytrack.util.today
 import kotlinx.coroutines.flow.first
@@ -121,8 +122,13 @@ class AlarmReceiver : BroadcastReceiver() {
                 skipToday -> if (settings.isHoliday(today)) "ignored: holiday" else "ignored: skip today is on"
                 item == null -> "ignored: no check-in at $slotKey today"
                 item.status != Status.PENDING -> "ignored: already ${item.status}"
+                type == AlarmType.CHECK_IN_SNOOZE &&
+                    snoozeFiredTooEarly(settings.lastReminder, item.id, container.elapsed.millis(), settings.snoozeMinutes) ->
+                    // The alarm is set for a wall-clock time, so moving the phone's clock forward makes it fire early.
+                    "ignored: too soon after the last reminder (the phone's clock was probably changed)"
                 else -> {
                     if (type == AlarmType.CHECK_IN_SNOOZE) repository.recordSnooze(item.id, snoozeNumber)
+                    container.settingsStore.setLastReminder(item.id, container.elapsed.millis())
                     report(
                         Notifications.postCheckIn(
                             context, notificationId, item.title(), item.id,

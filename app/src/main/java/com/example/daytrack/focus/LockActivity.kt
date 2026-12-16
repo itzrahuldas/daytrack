@@ -112,7 +112,7 @@ class LockActivity : ComponentActivity() {
     private fun useEmergencyPass() {
         lifecycleScope.launch {
             val now = ZonedDateTime.now(container.clock)
-            val pass = container.settingsStore.useEmergencyPass(now)
+            val pass = container.settingsStore.useEmergencyPass(now, container.elapsed.millis())
             if (pass != null) {
                 container.alarmLogger.event(
                     AlarmLogger.TYPE_ACTION,
@@ -142,7 +142,7 @@ private fun LockScreen(
             container.repository.ensureDay(now.toLocalDate())
             val state = container.repository.observeDay(now.toLocalDate()).first()
             val settings = container.settingsStore.settings.first()
-            when (val lock = lockState(now, state, settings)) {
+            when (val lock = lockState(now, state, settings, container.elapsed.millis())) {
                 is LockState.Locked -> view = overdueFor(now, lock.checkpoint).let { late ->
                     LockView(lock.checkpoint, formatOverdue(late), settings.emergency.left(now.toLocalDate()), container.moodEngine.current(now))
                 }

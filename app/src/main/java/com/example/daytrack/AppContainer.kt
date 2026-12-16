@@ -18,6 +18,7 @@ import com.example.daytrack.util.PhotoStore
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 import java.time.Clock
 
 /** Manual dependency injection: builds the app's shared objects once. Receivers and workers reach it via [DayTrackApp]. */
@@ -25,6 +26,9 @@ class AppContainer(context: Context) {
     private val appContext = context.applicationContext
 
     val clock: Clock = DeviceClock()
+
+    /** Time spans (emergency pass, snooze gap) are measured with this, never with the wall clock. */
+    val elapsed: com.example.daytrack.util.ElapsedClock = com.example.daytrack.util.SystemElapsedClock
     val database: AppDatabase = AppDatabase.build(appContext)
     val settingsStore: SettingsStore = SettingsStore(appContext.settingsDataStore)
     val repository: DayRepository = DayRepository(database, settingsStore, clock)
@@ -45,6 +49,8 @@ class AppContainer(context: Context) {
     val quoteKeeper = com.example.daytrack.quotes.QuoteKeeper(appContext, database.quoteHistoryDao(), settingsStore, clock)
     val moodEngine = com.example.daytrack.stats.BuddyMoodEngine(repository, settingsStore, clock)
     val nudges = com.example.daytrack.nudge.NudgeScheduler(appContext, clock, settingsStore, repository, moodEngine, quoteKeeper, alarmLogger)
+    val timeSanity = com.example.daytrack.util.TimeSanityRunner(database, settingsStore, alarmLogger, clock, elapsed)
+
     init {
         scheduler.afterReschedule = { reason -> nudges.ensurePlanned(reason) }
     }
@@ -63,5 +69,13 @@ class DayTrackApp : Application() {
         AlarmVolumeKeeper.restoreIfOrphaned(this)
         // Idempotent. Runs in every process start, including one started by an alarm.
         Notifications.createChannels(this)
+        // Saved times that lie in the future (the clock was ahead once) are corrected at every start.
+        container.appScope.launch {
+            try {
+                if (container.timeSanity.run("app start") > 0) container.scheduler.rescheduleAll("time sanity corrections")
+            } catch (e: Exception) {
+                container.alarmLogger.error("time-sanity", "check at app start failed: ${e.message}")
+            }
+        }
     }
 }

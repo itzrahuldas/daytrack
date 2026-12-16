@@ -56,6 +56,9 @@ class AlarmLogger(private val dao: AlarmLogDao, private val clock: Clock) {
         /** A receiver or worker failed or ran out of time. The note says where. */
         const val TYPE_ERROR = "ERROR"
 
+        /** The clock sanity check found something saved in the future and corrected it. */
+        const val TYPE_TIME_SANITY = "TIME_SANITY"
+
         /** Something the user or the clock did to a reminder: photo saved, skipped, ran out of time. */
         const val TYPE_ACTION = "ACTION"
         private const val KEEP_ROWS = 500

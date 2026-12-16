@@ -36,7 +36,7 @@ class BuddyMoodEngine(
         val settings = settingsStore.settings.first()
         val state = repository.observeDay(date).first()
         // The widget rules already know what is overdue, which day is skipped or a holiday.
-        val rules = buildWidgetModel(now, state, settings, streak = 0, diamonds = 0)
+        val rules = buildWidgetModel(now, state, settings, streak = 0, diamonds = 0, elapsedNow = com.example.daytrack.util.SystemElapsedClock.millis())
         val overdue = if (rules.overdue) rules.overdueMinutes else null
         val schedule = state.day.scheduleIn(settings)
         val quiet = inQuietHours(now.toLocalTime(), settings.quietStart, schedule.morningStart)

@@ -38,6 +38,16 @@ interface DayDao {
     @Query("DELETE FROM day WHERE date = :date")
     suspend fun delete(date: LocalDate)
 
+    /** Days after [today]: none exist unless the phone's clock was ahead once (see TimeSanityRunner). */
+    @Query("SELECT date FROM day WHERE date > :today ORDER BY date")
+    suspend fun datesAfter(today: LocalDate): List<LocalDate>
+
+    @Query("UPDATE day SET planSavedAt = :now WHERE planSavedAt > :now")
+    suspend fun clampPlanSavedAt(now: Instant): Int
+
+    @Query("UPDATE day SET planCapturedAt = :now WHERE planCapturedAt > :now")
+    suspend fun clampPlanCapturedAt(now: Instant): Int
+
     /** The oldest recorded date, or null when there are no days. */
     @Query("SELECT MIN(date) FROM day")
     suspend fun firstDate(): LocalDate?
@@ -74,6 +84,12 @@ interface CheckInDao {
     @Query("UPDATE check_in SET status = 'SKIPPED' WHERE date = :date AND status = 'PENDING'")
     suspend fun skipPending(date: LocalDate): Int
 
+    @Query("UPDATE check_in SET doneAt = :now WHERE doneAt > :now")
+    suspend fun clampDoneAt(now: Instant): Int
+
+    @Query("UPDATE check_in SET photoCapturedAt = :now WHERE photoCapturedAt > :now")
+    suspend fun clampPhotoCapturedAt(now: Instant): Int
+
     @Query("SELECT * FROM check_in WHERE date BETWEEN :start AND :end ORDER BY date, slotTime")
     fun observeBetween(start: LocalDate, end: LocalDate): Flow<List<CheckIn>>
 
@@ -105,6 +121,9 @@ interface ReviewDao {
 
     @Query("SELECT * FROM review WHERE date <= :date")
     suspend fun getUpTo(date: LocalDate): List<Review>
+
+    @Query("UPDATE review SET savedAt = :now WHERE savedAt > :now")
+    suspend fun clampSavedAt(now: Instant): Int
 }
 
 @Dao
@@ -137,6 +156,10 @@ interface AlarmLogDao {
     @Query("DELETE FROM alarm_log WHERE id NOT IN (SELECT id FROM alarm_log ORDER BY id DESC LIMIT :keep)")
     suspend fun trim(keep: Int)
 
+    /** A row cannot have fired after now. [mark] is added to its note so the correction stays visible. */
+    @Query("UPDATE alarm_log SET firedAt = :now, note = COALESCE(note, '') || :mark WHERE firedAt > :now")
+    suspend fun clampFiredAt(now: Instant, mark: String): Int
+
     /** How many test alarms have actually fired (proves alarms and notifications work on this phone). */
     @Query("SELECT COUNT(*) FROM alarm_log WHERE type IN ('TEST_MORNING', 'TEST_CHECK_IN', 'TEST_REVIEW') AND firedAt IS NOT NULL")
     fun observeFiredTestCount(): Flow<Int>
@@ -156,6 +179,10 @@ interface QuoteHistoryDao {
     /** Rows older than [before] are no longer needed once the 30 days have passed. */
     @Query("DELETE FROM quote_history WHERE shownOn < :before")
     suspend fun deleteBefore(before: LocalDate)
+
+    /** A quote cannot have been shown after today; such rows would keep it out of the pool for a month. */
+    @Query("DELETE FROM quote_history WHERE shownOn > :today")
+    suspend fun deleteAfter(today: LocalDate): Int
 }
 
 @Dao

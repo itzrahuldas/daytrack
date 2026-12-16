@@ -61,8 +61,10 @@ val LockState.blocksApps: Boolean get() = this is LockState.Locked
  * The review never locks anything. Nothing locks while Skip today is on, before the morning start,
  * or from the review time on (the night, until the next morning alarm).
  * With several overdue checkpoints the earliest is the one shown.
+ * [elapsedNow] is SystemClock.elapsedRealtime(): the emergency pass is measured with it, so changing the phone's clock
+ * cannot stretch or shorten the pass (see [EmergencyPass.runningUntil]).
  */
-fun lockState(now: ZonedDateTime, state: DayState, settings: Settings): LockState {
+fun lockState(now: ZonedDateTime, state: DayState, settings: Settings, elapsedNow: Long? = null): LockState {
     val today = now.toLocalDate()
     if (state.day.date != today) return LockState.Inactive
     if (state.day.daySkipped || settings.isSkipToday(today)) return LockState.Inactive
@@ -88,7 +90,7 @@ fun lockState(now: ZonedDateTime, state: DayState, settings: Settings): LockStat
     }
     val first = overdue.minByOrNull { it.since } ?: return LockState.Inactive
 
-    val passUntil = settings.emergency.runningUntil(now)
+    val passUntil = settings.emergency.runningUntil(now, elapsedNow)
     return if (passUntil != null) LockState.OnPass(first, passUntil) else LockState.Locked(first)
 }
 
@@ -114,27 +116,40 @@ data class EmergencyPass(
     val date: LocalDate? = null,
     val count: Int = 0,
     val until: Instant? = null,
+    /** SystemClock.elapsedRealtime() when the running pass started; null for a pass saved before this was kept. */
+    val startedElapsedMs: Long? = null,
 ) {
     /** Passes still available on [today]. */
     fun left(today: LocalDate): Int =
         if (date == today) (MAX_EMERGENCY_PASSES_PER_DAY - count).coerceAtLeast(0) else MAX_EMERGENCY_PASSES_PER_DAY
 
     /**
-     * When the pass running at [now] ends, or null if none runs. A pass lasts [EMERGENCY_PASS_MINUTES], so an end more
-     * than that in the future cannot be a real pass: it was written while the phone's clock was ahead (or is damaged),
-     * and it must not switch the lock off until then.
+     * When the pass running at [now] ends, or null if none runs.
+     *
+     * A pass lasts [EMERGENCY_PASS_MINUTES] and is measured with the elapsed-time clock ([elapsedNow] and
+     * [startedElapsedMs], which keep counting whatever the phone's date and time are set to), so a clock change
+     * can neither stretch nor shorten it. If [elapsedNow] is lower than [startedElapsedMs] the phone has restarted
+     * since the pass began (that clock starts again from zero), and the wall clock decides instead: the saved end
+     * counts only if it is in the future and no further away than a pass can last. An end further ahead than that was
+     * written while the phone's clock was wrong, and must not switch the lock off.
      */
-    fun runningUntil(now: ZonedDateTime): ZonedDateTime? {
-        val end = until?.atZone(now.zone) ?: return null
+    fun runningUntil(now: ZonedDateTime, elapsedNow: Long? = null): ZonedDateTime? {
+        val end = until ?: return null
+        val started = startedElapsedMs
+        if (started != null && elapsedNow != null && elapsedNow >= started) {
+            val left = EMERGENCY_PASS_MINUTES * 60_000L - (elapsedNow - started)
+            return if (left > 0) now.plus(Duration.ofMillis(left)) else null
+        }
+        val endZoned = end.atZone(now.zone)
         val latest = now.plusMinutes(EMERGENCY_PASS_MINUTES)
-        return if (now.isBefore(end) && !end.isAfter(latest)) end else null
+        return if (now.isBefore(endZoned) && !endZoned.isAfter(latest)) endZoned else null
     }
 
     /** The record after using one pass at [now], or null if none is left today. */
-    fun use(now: ZonedDateTime): EmergencyPass? {
+    fun use(now: ZonedDateTime, elapsedNow: Long? = null): EmergencyPass? {
         val today = now.toLocalDate()
         if (left(today) <= 0) return null
         val used = if (date == today) count else 0
-        return EmergencyPass(today, used + 1, now.toInstant().plus(Duration.ofMinutes(EMERGENCY_PASS_MINUTES)))
+        return EmergencyPass(today, used + 1, now.toInstant().plus(Duration.ofMinutes(EMERGENCY_PASS_MINUTES)), elapsedNow)
     }
 }

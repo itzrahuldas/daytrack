@@ -61,7 +61,7 @@ class DayTrackLockService : AccessibilityService() {
             container.repository.ensureDay(now.toLocalDate())
             val state = container.repository.observeDay(now.toLocalDate()).first()
             val settings = container.settingsStore.settings.first()
-            if (lockState(now, state, settings).blocksApps) {
+            if (lockState(now, state, settings, com.example.daytrack.util.SystemElapsedClock.millis()).blocksApps) {
                 startActivity(
                     Intent(this, LockActivity::class.java)
                         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_NO_ANIMATION),

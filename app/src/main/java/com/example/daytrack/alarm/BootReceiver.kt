@@ -27,7 +27,11 @@ class BootReceiver : BroadcastReceiver() {
         container.appScope.launch {
             try {
                 withTimeout(HANDLER_TIMEOUT_MS) {
-                    container.scheduler.rescheduleAll("BootReceiver: ${action.substringAfterLast('.')}")
+                    // First remove anything saved "in the future" (the clock was probably just moved), then plan.
+                    val why = action.substringAfterLast('.')
+                    runCatching { container.timeSanity.run(why) }
+                        .onFailure { container.alarmLogger.error("time-sanity", "check after $why failed: ${it.message}") }
+                    container.scheduler.rescheduleAll("BootReceiver: $why")
                 }
             } catch (e: TimeoutCancellationException) {
                 Log.e(TAG, "$action timed out after $HANDLER_TIMEOUT_MS ms")

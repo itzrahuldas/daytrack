@@ -12,7 +12,7 @@ import java.time.format.DateTimeFormatter
 private val STAMP: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")
 
 /** Rows of these types record something that happened at one moment, not an alarm that was set and may fire. */
-private val EVENT_TYPES = setOf("RESCHEDULE", "ACTION", "ERROR")
+private val EVENT_TYPES = setOf("RESCHEDULE", "ACTION", "ERROR", "TIME_SANITY")
 
 /**
  * The log as text, oldest first, under the [header] lines. [rowsNewestFirst] is the order the database returns.

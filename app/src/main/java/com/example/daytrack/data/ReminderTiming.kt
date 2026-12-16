@@ -20,6 +20,24 @@ data class ReminderEvent(
     val isMissed: Boolean,
 )
 
+/** How early a snooze alarm may arrive (alarm jitter) before it counts as "too early". */
+const val SNOOZE_TOLERANCE_MS = 60_000L
+
+/** The last check-in reminder that was shown: which check-in, and SystemClock.elapsedRealtime() at that moment. */
+data class ReminderMark(val checkInId: Long, val elapsedMs: Long)
+
+/**
+ * True when a snooze alarm for [checkInId] fires sooner after the previous reminder than the snooze length allows.
+ * That cannot happen with a correct clock; it happens when the phone's date or time was moved forward, because the
+ * alarm is set for a wall-clock time. The gap is measured with the elapsed-time clock ([elapsedNow], [mark]), which
+ * a clock change cannot move. After a restart the elapsed clock starts again ([elapsedNow] is lower than the mark),
+ * so nothing can be said and the alarm is allowed.
+ */
+fun snoozeFiredTooEarly(mark: ReminderMark?, checkInId: Long, elapsedNow: Long, snoozeMinutes: Int): Boolean {
+    if (mark == null || mark.checkInId != checkInId || elapsedNow < mark.elapsedMs) return false
+    return elapsedNow - mark.elapsedMs < snoozeMinutes.coerceAtLeast(1) * 60_000L - SNOOZE_TOLERANCE_MS
+}
+
 /** The moment an unanswered slot becomes MISSED: slot + (maxSnoozes + 1) x snoozeMinutes. */
 fun missedMoment(slotStart: ZonedDateTime, snoozeMinutes: Int, maxSnoozes: Int): ZonedDateTime =
     slotStart.plusMinutes((maxSnoozes + 1L) * snoozeMinutes.coerceAtLeast(1))

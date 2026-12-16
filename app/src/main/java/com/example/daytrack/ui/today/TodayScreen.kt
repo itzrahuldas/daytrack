@@ -228,7 +228,7 @@ fun TodayScreen(
     val mood by produceState<com.example.daytrack.ui.components.BuddyMood?>(null, now, s) { value = viewModel.mood(now) }
     val quoteTags = com.example.daytrack.quotes.momentTags(
         mood = mood ?: com.example.daytrack.ui.components.BuddyMood.HAPPY,
-        overdue = s?.let { buildWidgetModel(now, it, settings, 0).overdue } == true,
+        overdue = s?.let { buildWidgetModel(now, it, settings, 0, elapsedNow = com.example.daytrack.util.SystemElapsedClock.millis()).overdue } == true,
         planPending = s?.day?.planStatus == com.example.daytrack.data.Status.PENDING,
         hour = now.hour,
         streak = streak.streak,
@@ -236,7 +236,7 @@ fun TodayScreen(
     val quote by produceState<com.example.daytrack.quotes.Quote?>(null, quoteTags) { value = viewModel.quote(quoteTags) }
     CelebrationDialog(settings.pendingCelebration, onSeen = viewModel::celebrationSeen)
     val model = remember(now, s, settings, streak, mood) {
-        s?.let { buildTodayModel(now, it, settings, streak.streak, streak.diamonds, mood) }
+        s?.let { buildTodayModel(now, it, settings, streak.streak, streak.diamonds, mood, com.example.daytrack.util.SystemElapsedClock.millis()) }
     }
 
     LazyColumn(
