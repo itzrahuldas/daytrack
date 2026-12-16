@@ -37,10 +37,11 @@ class TimeSanityRunner(
     /** Runs the check; [reason] ("app start", "TIME_SET", ...) goes into every log row. Returns the corrections made. */
     suspend fun run(reason: String): Int = mutex.withLock {
         val now = ZonedDateTime.now(clock)
-        var corrections = 0
-        suspend fun corrected(key: String, note: String) {
-            corrections++
-            logger.event(AlarmLogger.TYPE_TIME_SANITY, key, "$reason: $note")
+        // The log rows are written at the end: written earlier they would be "fired after now" themselves (the clock keeps
+        // moving) and the AlarmLog clamp below would correct them.
+        val notes = mutableListOf<Pair<String, String>>()
+        fun corrected(key: String, note: String) {
+            notes += key to "$reason: $note"
         }
 
         for (fix in settingsFixes(settingsStore.settings.first(), now, elapsed.millis())) {
@@ -80,6 +81,7 @@ class TimeSanityRunner(
         val quoteRows = db.quoteHistoryDao().deleteAfter(today)
         if (quoteRows > 0) corrected("quote history", "$quoteRows quote row(s) dated after today deleted")
 
-        corrections
+        notes.forEach { (key, note) -> logger.event(AlarmLogger.TYPE_TIME_SANITY, key, note) }
+        notes.size
     }
 }

@@ -91,6 +91,7 @@ class TimeSanityRunnerTest {
         val log = db.alarmLogDao().latest(100).filter { it.type == AlarmLogger.TYPE_TIME_SANITY }
         assertEquals(corrections, log.size)
         assertTrue(log.all { it.note!!.startsWith("test: ") })
+        assertTrue(log.none { it.note!!.contains("[time corrected") }) // its own rows are not "corrected"
         assertTrue(log.any { it.key == "day $inTwoDays" && it.note!!.contains("KEPT") })
     }
 
