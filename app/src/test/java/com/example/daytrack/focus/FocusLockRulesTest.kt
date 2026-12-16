@@ -186,6 +186,19 @@ class FocusLockRulesTest {
     }
 
     @Test
+    fun aPassThatEndsMoreThanTenMinutesAheadIsIgnored() {
+        // Written while the phone's clock was a day ahead: it must not keep the lock off today.
+        val stale = EmergencyPass(date.plusDays(1), 2, at(13, 2, d = date.plusDays(1)).toInstant())
+        assertTrue(lock(at(15, 8), state(), settings.copy(emergency = stale)) is LockState.Locked)
+    }
+
+    @Test
+    fun aPassEndingExactlyTenMinutesAheadStillCounts() {
+        val pass = EmergencyPass(date, 1, at(12, 55).toInstant())
+        assertTrue(lock(at(12, 45), state(), settings.copy(emergency = pass)) is LockState.OnPass)
+    }
+
+    @Test
     fun whenThePassRunsOutTheLockReturns() {
         val pass = EmergencyPass(date, 1, at(12, 50).toInstant())
         assertTrue(lock(at(12, 50), state(), settings.copy(emergency = pass)) is LockState.Locked)

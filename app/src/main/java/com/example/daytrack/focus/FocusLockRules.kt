@@ -88,8 +88,8 @@ fun lockState(now: ZonedDateTime, state: DayState, settings: Settings): LockStat
     }
     val first = overdue.minByOrNull { it.since } ?: return LockState.Inactive
 
-    val passUntil = settings.emergency.until?.atZone(zone)
-    return if (passUntil != null && now.isBefore(passUntil)) LockState.OnPass(first, passUntil) else LockState.Locked(first)
+    val passUntil = settings.emergency.runningUntil(now)
+    return if (passUntil != null) LockState.OnPass(first, passUntil) else LockState.Locked(first)
 }
 
 /** How long [checkpoint] has been overdue at [now], never negative. */
@@ -118,6 +118,17 @@ data class EmergencyPass(
     /** Passes still available on [today]. */
     fun left(today: LocalDate): Int =
         if (date == today) (MAX_EMERGENCY_PASSES_PER_DAY - count).coerceAtLeast(0) else MAX_EMERGENCY_PASSES_PER_DAY
+
+    /**
+     * When the pass running at [now] ends, or null if none runs. A pass lasts [EMERGENCY_PASS_MINUTES], so an end more
+     * than that in the future cannot be a real pass: it was written while the phone's clock was ahead (or is damaged),
+     * and it must not switch the lock off until then.
+     */
+    fun runningUntil(now: ZonedDateTime): ZonedDateTime? {
+        val end = until?.atZone(now.zone) ?: return null
+        val latest = now.plusMinutes(EMERGENCY_PASS_MINUTES)
+        return if (now.isBefore(end) && !end.isAfter(latest)) end else null
+    }
 
     /** The record after using one pass at [now], or null if none is left today. */
     fun use(now: ZonedDateTime): EmergencyPass? {
