@@ -29,6 +29,7 @@ class DayTrackLockService : AccessibilityService() {
 
     override fun onServiceConnected() {
         super.onServiceConnected()
+        connected = true
         val container = (application as DayTrackApp).container
         // Keep the event filter equal to the locked-apps list, also when it changes in Settings.
         scope.launch {
@@ -74,8 +75,25 @@ class DayTrackLockService : AccessibilityService() {
 
     override fun onInterrupt() = Unit
 
+    override fun onUnbind(intent: Intent?): Boolean {
+        connected = false
+        return super.onUnbind(intent)
+    }
+
     override fun onDestroy() {
+        connected = false
         scope.cancel()
         super.onDestroy()
+    }
+
+    companion object {
+        /**
+         * True while Android has this service connected in this process. The settings list can say "enabled" while the
+         * service is not running (Android marks it crashed after the app is reinstalled or its process is killed, and
+         * does not start it again until it is switched off and on); FocusLockHealth uses this to notice that.
+         */
+        @Volatile
+        var connected: Boolean = false
+            private set
     }
 }
