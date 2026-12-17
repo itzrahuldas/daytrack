@@ -16,6 +16,16 @@ There is also a home-screen widget, a Quick Settings tile, a weekend schedule, h
 
 ---
 
+## Screenshots
+
+Design mockups with sample data (no real diary photos).
+
+| Nudges | Today, running late | Welcome | Widgets |
+|:---:|:---:|:---:|:---:|
+| <img src="docs/design/mockup-notifications.png" width="200" alt="Buddy's notifications on the lock screen"> | <img src="docs/design/mockup-today-late.png" width="200" alt="Today screen while a check-in is overdue"> | <img src="docs/design/mockup-welcome.png" width="200" alt="Welcome screen with Buddy"> | <img src="docs/design/mockup-widgets.png" width="200" alt="Home-screen widgets, normal and overdue"> |
+
+---
+
 ## A day with DayTrack
 
 ```mermaid
