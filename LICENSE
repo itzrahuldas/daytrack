@@ -1,0 +1,32 @@
+DayTrack
+Copyright (c) 2026 Rahul (GitHub: itzrahuldas). All rights reserved.
+
+This source code and everything in this repository that I wrote (the app code,
+the design, the mockups, the README and the documentation) are my proprietary
+work. This is NOT open-source software.
+
+You may look at the code on GitHub. Beyond what the GitHub Terms of Service
+allow (viewing the repository and forking it inside GitHub), you may NOT,
+without my prior written permission:
+
+  - copy, reproduce or reuse any part of the code, design or text;
+  - modify it or make derivative works;
+  - distribute, publish, sublicense, sell or rent it, or any build of it;
+  - publish an app (for example on Google Play) based on it;
+  - use the name "DayTrack", the Buddy character or the app icon.
+
+No licence, patent right or other right is granted by implication.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY CLAIM, DAMAGES OR
+OTHER LIABILITY ARISING FROM THE SOFTWARE.
+
+Third-party components are not covered by the notice above. They keep their
+own licences:
+
+  - Plus Jakarta Sans font: SIL Open Font License 1.1
+    (see app/src/main/assets/OFL-PlusJakartaSans.txt)
+  - Android, Jetpack, Kotlin, ML Kit and the other libraries listed in
+    gradle/libs.versions.toml: their own licences (mostly Apache 2.0)
+  - Quotes in app/src/main/assets/quotes.json: public-domain or proverb texts,
+    with their sources named in the file; the "Buddy" lines are my own work.

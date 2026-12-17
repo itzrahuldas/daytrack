@@ -183,4 +183,8 @@ Never commit keystores, tokens or diary photos.
 
 ---
 
-© 2026 · All rights reserved. Private project, not open source.
+## Licence
+
+© 2026 Rahul ([itzrahuldas](https://github.com/itzrahuldas)). **All rights reserved.**
+
+The code is public so you can read it. It is **not open source**: you may not copy, modify, redistribute or publish it, or use the DayTrack name, Buddy or the icon, without my written permission. See [LICENSE](LICENSE). Third-party parts (the Plus Jakarta Sans font and the libraries) keep their own licences.
