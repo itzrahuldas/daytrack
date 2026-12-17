@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Widget card: a soft diagonal gradient with two faint circles. Colours: dt_widget_* (light and dark). -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="rectangle">
+            <gradient
+                android:angle="315"
+                android:endColor="@color/dt_widget_bg_end"
+                android:startColor="@color/dt_widget_bg_start" />
+            <corners android:radius="28dp" />
+        </shape>
+    </item>
+    <item
+        android:width="130dp"
+        android:height="130dp"
+        android:gravity="top|end"
+        android:end="-40dp"
+        android:top="-56dp">
+        <shape android:shape="oval">
+            <solid android:color="@color/dt_widget_glow" />
+        </shape>
+    </item>
+    <item
+        android:width="90dp"
+        android:height="90dp"
+        android:gravity="bottom|start"
+        android:bottom="-48dp"
+        android:start="-24dp">
+        <shape android:shape="oval">
+            <solid android:color="@color/dt_widget_glow" />
+        </shape>
+    </item>
+</layer-list>

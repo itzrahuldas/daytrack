@@ -3,6 +3,7 @@ package com.example.daytrack.widget
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import androidx.annotation.DrawableRes
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.collectAsState
@@ -103,14 +104,15 @@ internal fun WidgetContent(context: Context, today: LocalDate, model: WidgetMode
     val buttonAction = actionStartActivity(widgetIntent(context, today, model.target))
     val bodyAction = actionStartActivity(widgetIntent(context, today, WidgetTarget.Today))
     val large = LocalSize.current.width >= 250.dp
+    val palette = if (model.overdue) WidgetPalette.Overdue else WidgetPalette.Normal
     val root = GlanceModifier
         .fillMaxSize()
         .appWidgetBackground()
-        .background(WidgetColors.surface)
+        .background(ImageProvider(palette.background))
         .cornerRadius(28.dp)
         .clickable(bodyAction)
         .padding(if (large) 12.dp else 10.dp)
-    if (large) LargeLayout(root, model, buttonAction) else SmallLayout(root, model, buttonAction)
+    if (large) LargeLayout(root, model, buttonAction, palette) else SmallLayout(root, model, buttonAction, palette)
 }
 
 /** The brand colours of the widget, light and dark, taken from the same tables as the app theme. */
@@ -119,24 +121,76 @@ private object WidgetColors {
     private fun status(pick: (DayTrackColors) -> StatusColors, text: Boolean) =
         pair(pick(LightDayTrackColors).let { if (text) it.text else it.background }, pick(DarkDayTrackColors).let { if (text) it.text else it.background })
 
-    val surface = pair(LightDayTrackColors.surface, DarkDayTrackColors.surface)
     val text = pair(LightDayTrackColors.text, DarkDayTrackColors.text)
     val textSecondary = pair(LightDayTrackColors.textSecondary, DarkDayTrackColors.textSecondary)
     val primary = pair(LightDayTrackColors.primary, DarkDayTrackColors.primary)
     val onPrimary = pair(LightDayTrackColors.onPrimary, DarkDayTrackColors.onPrimary)
-    val primaryContainer = pair(LightDayTrackColors.primaryContainer, DarkDayTrackColors.primaryContainer)
-    val onPrimaryContainer = pair(LightDayTrackColors.onPrimaryContainer, DarkDayTrackColors.onPrimaryContainer)
-    val outline = pair(LightDayTrackColors.outline, DarkDayTrackColors.outline)
-    val track = pair(LightDayTrackColors.divider, DarkDayTrackColors.divider)
+    /** The faint ring behind the progress arc: the brand purple at low strength. */
+    val ringTrack = pair(LightDayTrackColors.primary.copy(alpha = 0.16f), DarkDayTrackColors.primary.copy(alpha = 0.26f))
+    /** The round disc behind Buddy: white in light, a deep pit in dark, so Buddy's yellow stands out. */
+    val disc = pair(LightDayTrackColors.surface.copy(alpha = 0.85f), DarkDayTrackColors.onPrimary.copy(alpha = 0.6f))
     val doneText = status({ it.done }, true)
     val lateText = status({ it.late }, true)
     val lateBackground = status({ it.late }, false)
     val missedText = status({ it.missed }, true)
     val diamondText = status({ it.diamond }, true)
     val diamondBackground = status({ it.diamond }, false)
-    /** The coral of an overdue checkpoint, and the dark text on it (the same in light and dark). */
-    val coral = status({ it.overdue }, false)
-    val onCoral = status({ it.overdue }, true)
+
+    // The overdue card is coral with dark text in both themes (the same pair as the app's overdue card).
+    private val coralText = LightDayTrackColors.overdue.text
+    val onCoral = pair(coralText, coralText)
+    val onCoralSoft = pair(coralText.copy(alpha = 0.9f), coralText.copy(alpha = 0.9f))
+    val onCoralTrack = pair(Color.White.copy(alpha = 0.4f), Color.White.copy(alpha = 0.4f))
+    val coralDisc = pair(Color.White.copy(alpha = 0.55f), Color.White.copy(alpha = 0.55f))
+    val onCoralButtonText = pair(Color.White, Color.White)
+}
+
+/** Every colour one look of the card needs, so the layouts do not ask "is it overdue?" at every step. */
+private class WidgetPalette(
+    @DrawableRes val background: Int,
+    val text: GlanceColorProvider,
+    val textSecondary: GlanceColorProvider,
+    /** The subtitle line ("46 min late" when overdue). */
+    val subtitle: GlanceColorProvider,
+    val ringArc: GlanceColorProvider,
+    val ringTrack: GlanceColorProvider,
+    val disc: GlanceColorProvider,
+    val buttonBackground: GlanceColorProvider,
+    val buttonForeground: GlanceColorProvider,
+    val dotDone: GlanceColorProvider,
+    val dotMissed: GlanceColorProvider,
+    val dotPending: GlanceColorProvider,
+) {
+    companion object {
+        val Normal = WidgetPalette(
+            background = R.drawable.widget_bg_normal,
+            text = WidgetColors.text,
+            textSecondary = WidgetColors.textSecondary,
+            subtitle = WidgetColors.textSecondary,
+            ringArc = WidgetColors.primary,
+            ringTrack = WidgetColors.ringTrack,
+            disc = WidgetColors.disc,
+            buttonBackground = WidgetColors.primary,
+            buttonForeground = WidgetColors.onPrimary,
+            dotDone = WidgetColors.doneText,
+            dotMissed = WidgetColors.missedText,
+            dotPending = WidgetColors.textSecondary,
+        )
+        val Overdue = WidgetPalette(
+            background = R.drawable.widget_bg_overdue,
+            text = WidgetColors.onCoral,
+            textSecondary = WidgetColors.onCoralSoft,
+            subtitle = WidgetColors.onCoral,
+            ringArc = WidgetColors.onCoral,
+            ringTrack = WidgetColors.onCoralTrack,
+            disc = WidgetColors.coralDisc,
+            buttonBackground = WidgetColors.onCoral,
+            buttonForeground = WidgetColors.onCoralButtonText,
+            dotDone = WidgetColors.onCoral,
+            dotMissed = WidgetColors.onCoralButtonText,
+            dotPending = WidgetColors.onCoralSoft,
+        )
+    }
 }
 
 internal fun buddyDrawable(mood: BuddyMood): Int = when (mood) {
@@ -174,69 +228,83 @@ private fun BuddyImage(mood: BuddyMood, size: Dp) {
     )
 }
 
-/** Buddy inside the progress ring: green-purple arc for the checkpoints done, coral while something is overdue. */
+/** Buddy on a round disc, so his colours stand out from the card. */
 @Composable
-private fun BuddyInRing(model: WidgetModel, size: Dp) {
+private fun BuddyOnDisc(mood: BuddyMood, size: Dp, palette: WidgetPalette) {
+    Box(modifier = GlanceModifier.size(size), contentAlignment = Alignment.Center) {
+        Image(
+            provider = ImageProvider(R.drawable.widget_buddy_disc),
+            contentDescription = null,
+            colorFilter = ColorFilter.tint(palette.disc),
+            modifier = GlanceModifier.fillMaxSize(),
+        )
+        BuddyImage(mood, size - 6.dp)
+    }
+}
+
+/** Buddy inside the progress ring: a purple arc for the checkpoints done, dark on coral while something is overdue. */
+@Composable
+private fun BuddyInRing(model: WidgetModel, size: Dp, palette: WidgetPalette) {
     Box(modifier = GlanceModifier.size(size), contentAlignment = Alignment.Center) {
         Image(
             provider = ImageProvider(R.drawable.widget_ring_track),
             contentDescription = null,
-            colorFilter = ColorFilter.tint(WidgetColors.track),
+            colorFilter = ColorFilter.tint(palette.ringTrack),
             modifier = GlanceModifier.fillMaxSize(),
         )
         if (model.ringSteps > 0) {
             Image(
                 provider = ImageProvider(ringArc(model.ringSteps)),
                 contentDescription = model.progressText.ifEmpty { null },
-                colorFilter = ColorFilter.tint(if (model.overdue) WidgetColors.coral else WidgetColors.primary),
+                colorFilter = ColorFilter.tint(palette.ringArc),
                 modifier = GlanceModifier.fillMaxSize(),
             )
         }
-        BuddyImage(model.mood, size - 22.dp)
+        BuddyOnDisc(model.mood, size - 14.dp, palette)
     }
 }
 
 @Composable
-private fun SmallLayout(modifier: GlanceModifier, model: WidgetModel, buttonAction: Action) {
+private fun SmallLayout(modifier: GlanceModifier, model: WidgetModel, buttonAction: Action, palette: WidgetPalette) {
     Column(modifier = modifier) {
         Row(modifier = GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            BuddyImage(model.mood, 46.dp)
+            BuddyOnDisc(model.mood, 52.dp, palette)
             Spacer(GlanceModifier.defaultWeight())
             when {
-                model.opensCamera -> RoundButton(R.drawable.ic_tile_camera, "Take photo", model.overdue, buttonAction, 44.dp)
-                model.target is WidgetTarget.Review -> RoundButton(R.drawable.ic_star, "Write review", false, buttonAction, 44.dp)
+                model.opensCamera -> RoundButton(R.drawable.ic_tile_camera, "Take photo", buttonAction, 46.dp, palette)
+                model.target is WidgetTarget.Review -> RoundButton(R.drawable.ic_star, "Write review", buttonAction, 46.dp, palette)
                 else -> StreakChip(model.streak)
             }
         }
         Spacer(GlanceModifier.defaultWeight())
         Text(
             model.smallTitle,
-            style = TextStyle(color = WidgetColors.text, fontSize = if (model.timeLabel.isEmpty()) 16.sp else 22.sp, fontWeight = FontWeight.Bold),
+            style = TextStyle(color = palette.text, fontSize = if (model.timeLabel.isEmpty()) 16.sp else 24.sp, fontWeight = FontWeight.Bold),
             maxLines = 1,
         )
         Text(
             model.caption,
-            style = TextStyle(color = if (model.overdue) WidgetColors.missedText else WidgetColors.textSecondary, fontSize = 11.sp, fontWeight = FontWeight.Bold),
+            style = TextStyle(color = if (model.overdue) palette.subtitle else palette.textSecondary, fontSize = 11.sp, fontWeight = FontWeight.Bold),
             maxLines = 1,
         )
     }
 }
 
 @Composable
-private fun LargeLayout(modifier: GlanceModifier, model: WidgetModel, buttonAction: Action) {
+private fun LargeLayout(modifier: GlanceModifier, model: WidgetModel, buttonAction: Action, palette: WidgetPalette) {
     Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically) {
-        BuddyInRing(model, 80.dp)
+        BuddyInRing(model, 84.dp, palette)
         Spacer(GlanceModifier.width(10.dp))
         Column(modifier = GlanceModifier.defaultWeight().fillMaxHeight(), verticalAlignment = Alignment.CenterVertically) {
             Row(modifier = GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    model.progressText.ifEmpty { model.dateLabel },
-                    style = TextStyle(color = WidgetColors.textSecondary, fontSize = 11.sp, fontWeight = FontWeight.Bold),
+                    "DAYTRACK \u00B7 ${model.dateLabel.uppercase()}",
+                    style = TextStyle(color = if (model.overdue) palette.textSecondary else WidgetColors.primary, fontSize = 10.sp, fontWeight = FontWeight.Bold),
                     modifier = GlanceModifier.defaultWeight(),
                     maxLines = 1,
                 )
                 if (model.focusLocked) {
-                    LockIcon()
+                    LockIcon(palette)
                     Spacer(GlanceModifier.width(4.dp))
                 }
                 StreakChip(model.streak)
@@ -248,14 +316,14 @@ private fun LargeLayout(modifier: GlanceModifier, model: WidgetModel, buttonActi
             Spacer(GlanceModifier.height(2.dp))
             Text(
                 model.title,
-                style = TextStyle(color = WidgetColors.text, fontSize = 16.sp, fontWeight = FontWeight.Bold),
+                style = TextStyle(color = palette.text, fontSize = 17.sp, fontWeight = FontWeight.Bold),
                 maxLines = 1,
                 modifier = GlanceModifier.fillMaxWidth(),
             )
             Text(
                 model.subtitle,
                 style = TextStyle(
-                    color = if (model.overdue) WidgetColors.missedText else WidgetColors.textSecondary,
+                    color = if (model.overdue) palette.subtitle else palette.textSecondary,
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Bold,
                 ),
@@ -264,12 +332,22 @@ private fun LargeLayout(modifier: GlanceModifier, model: WidgetModel, buttonActi
             )
             Spacer(GlanceModifier.height(6.dp))
             Row(modifier = GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Box(modifier = GlanceModifier.defaultWeight()) { ProgressDots(model) }
+                Row(modifier = GlanceModifier.defaultWeight(), verticalAlignment = Alignment.CenterVertically) {
+                    ProgressDots(model, palette)
+                    if (model.progress.isNotEmpty()) {
+                        Spacer(GlanceModifier.width(2.dp))
+                        Text(
+                            "${model.progressDone} of ${model.progress.size}",
+                            style = TextStyle(color = palette.textSecondary, fontSize = 11.sp, fontWeight = FontWeight.Bold),
+                            maxLines = 1,
+                        )
+                    }
+                }
                 PillButton(
                     text = model.widgetButtonLabel,
                     icon = if (model.opensCamera) R.drawable.ic_tile_camera else null,
-                    coral = model.overdue && model.opensCamera,
                     action = buttonAction,
+                    palette = palette,
                 )
             }
         }
@@ -312,48 +390,44 @@ private fun DiamondChip(count: Int) {
     }
 }
 
-/** The round button of the small widget: purple, or coral while a checkpoint is overdue. [icon] is tinted to read on it. */
+/** The round button of the small widget: purple, or dark on the coral card while a checkpoint is overdue. */
 @Composable
-private fun RoundButton(icon: Int, description: String, coral: Boolean, action: Action, size: Dp) {
-    val bg = if (coral) WidgetColors.coral else WidgetColors.primary
-    val fg = if (coral) WidgetColors.onCoral else WidgetColors.onPrimary
+private fun RoundButton(icon: Int, description: String, action: Action, size: Dp, palette: WidgetPalette) {
     Box(
-        modifier = GlanceModifier.size(size).cornerRadius(size / 2).background(bg).clickable(action),
+        modifier = GlanceModifier.size(size).cornerRadius(size / 2).background(palette.buttonBackground).clickable(action),
         contentAlignment = Alignment.Center,
     ) {
         Image(
             provider = ImageProvider(icon),
             contentDescription = description,
-            colorFilter = ColorFilter.tint(fg),
-            modifier = GlanceModifier.size(22.dp),
+            colorFilter = ColorFilter.tint(palette.buttonForeground),
+            modifier = GlanceModifier.size(24.dp),
         )
     }
 }
 
-/** A fully rounded button with an optional camera icon: purple, coral when [coral], pale purple for a plain "Open". */
+/** A fully rounded button with an optional camera icon: purple, or dark on the coral card while a checkpoint is overdue. */
 @Composable
-private fun PillButton(text: String, icon: Int?, coral: Boolean, action: Action) {
-    val bg = if (coral) WidgetColors.coral else WidgetColors.primary
-    val fg = if (coral) WidgetColors.onCoral else WidgetColors.onPrimary
+private fun PillButton(text: String, icon: Int?, action: Action, palette: WidgetPalette) {
     Row(
-        modifier = GlanceModifier.height(32.dp).cornerRadius(16.dp).background(bg).padding(horizontal = 12.dp).clickable(action),
+        modifier = GlanceModifier.height(34.dp).cornerRadius(17.dp).background(palette.buttonBackground).padding(horizontal = 14.dp).clickable(action),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (icon != null) {
-            Image(provider = ImageProvider(icon), contentDescription = null, colorFilter = ColorFilter.tint(fg), modifier = GlanceModifier.size(16.dp))
+            Image(provider = ImageProvider(icon), contentDescription = null, colorFilter = ColorFilter.tint(palette.buttonForeground), modifier = GlanceModifier.size(16.dp))
             Spacer(GlanceModifier.width(6.dp))
         }
-        Text(text, style = TextStyle(color = fg, fontSize = 12.sp, fontWeight = FontWeight.Bold), maxLines = 1)
+        Text(text, style = TextStyle(color = palette.buttonForeground, fontSize = 12.sp, fontWeight = FontWeight.Bold), maxLines = 1)
     }
 }
 
 /** A small lock: the Focus lock is covering the locked apps right now. */
 @Composable
-private fun LockIcon() {
+private fun LockIcon(palette: WidgetPalette) {
     Image(
         provider = ImageProvider(R.drawable.ic_lock),
         contentDescription = "Focus lock is on",
-        colorFilter = ColorFilter.tint(WidgetColors.missedText),
+        colorFilter = ColorFilter.tint(palette.text),
         modifier = GlanceModifier.size(14.dp),
     )
 }
@@ -379,32 +453,32 @@ private fun widgetIntent(context: Context, today: LocalDate, target: WidgetTarge
 /** Glance drops a container's children beyond 10, so dots are drawn in one row of at most [MAX_DOTS]. */
 private const val MAX_DOTS = 9
 
-/** One dot per checkpoint: the plan, each check-in, the review. Done is green, missed coral-red, pending a hollow ring. */
+/** One dot per checkpoint: the plan, each check-in, the review. Done is filled, missed is red, pending a hollow ring. */
 @Composable
-private fun ProgressDots(model: WidgetModel) {
+private fun ProgressDots(model: WidgetModel, palette: WidgetPalette) {
     if (model.progress.isEmpty()) return
     Row(verticalAlignment = Alignment.CenterVertically) {
-        model.progress.take(MAX_DOTS).forEach { status -> Dot(status) }
+        model.progress.take(MAX_DOTS).forEach { status -> Dot(status, palette) }
     }
 }
 
 @Composable
-private fun Dot(status: Status) {
+private fun Dot(status: Status, palette: WidgetPalette) {
     Box(modifier = GlanceModifier.padding(end = 4.dp)) {
         when (status) {
-            Status.PENDING -> Box(
-                modifier = GlanceModifier.size(11.dp).cornerRadius(6.dp).background(WidgetColors.outline),
-                contentAlignment = Alignment.Center,
-            ) {
-                Box(modifier = GlanceModifier.size(7.dp).cornerRadius(4.dp).background(WidgetColors.surface)) {}
-            }
-            else -> Box(modifier = GlanceModifier.size(11.dp).cornerRadius(6.dp).background(dotColor(status))) {}
+            Status.PENDING -> Image(
+                provider = ImageProvider(R.drawable.widget_dot_ring),
+                contentDescription = null,
+                colorFilter = ColorFilter.tint(palette.dotPending),
+                modifier = GlanceModifier.size(12.dp),
+            )
+            else -> Box(modifier = GlanceModifier.size(12.dp).cornerRadius(6.dp).background(dotColor(status, palette))) {}
         }
     }
 }
 
-private fun dotColor(status: Status): GlanceColorProvider = when (status) {
-    Status.DONE -> WidgetColors.doneText
-    Status.MISSED -> WidgetColors.missedText
-    Status.PENDING, Status.SKIPPED, Status.HOLIDAY -> WidgetColors.textSecondary
+private fun dotColor(status: Status, palette: WidgetPalette): GlanceColorProvider = when (status) {
+    Status.DONE -> palette.dotDone
+    Status.MISSED -> palette.dotMissed
+    Status.PENDING, Status.SKIPPED, Status.HOLIDAY -> palette.dotPending
 }

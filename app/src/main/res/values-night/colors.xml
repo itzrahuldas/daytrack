@@ -10,4 +10,9 @@
     <color name="dt_preview_late_bg">#3A2C14</color>
     <color name="dt_preview_late_text">#FFC069</color>
     <color name="dt_preview_done">#6EE7A8</color>
+
+    <!-- Widget card (dark). -->
+    <color name="dt_widget_bg_start">#2D2754</color>
+    <color name="dt_widget_bg_end">#1C1A2E</color>
+    <color name="dt_widget_glow">#24A99BFF</color>
 </resources>

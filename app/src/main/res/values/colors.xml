@@ -13,4 +13,13 @@
     <color name="dt_preview_late_bg">#FFF1DC</color>
     <color name="dt_preview_late_text">#9A4A00</color>
     <color name="dt_preview_done">#0B6B3F</color>
+
+    <!-- Widget card (light). The text and button colours stay in code (DayTrackColors); these only feed the background drawables. -->
+    <color name="dt_widget_bg_start">#FFFFFF</color>
+    <color name="dt_widget_bg_end">#E9E4FF</color>
+    <color name="dt_widget_glow">#1F5B3DF5</color>
+    <!-- Widget card while a checkpoint is overdue: coral in both themes. -->
+    <color name="dt_widget_coral_start">#FF8A7A</color>
+    <color name="dt_widget_coral_end">#FF6B6B</color>
+    <color name="dt_widget_coral_glow">#2EFFFFFF</color>
 </resources>
