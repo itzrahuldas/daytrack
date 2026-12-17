@@ -10,3 +10,29 @@
 .cxx/
 *.apk
 *.aab
+
+# Kotlin compiler sessions
+.kotlin/
+
+# Signing keys and secrets (never commit these)
+*.jks
+*.keystore
+keystore.properties
+google-services.json
+.env
+.env.*
+
+# Personal data and local test output
+DayTrack-backup-*.zip
+*.zip
+*.log
+adb-*.txt
+logcat*.txt
+test-photos/
+photos/
+*.db
+*.db-wal
+*.db-shm
+
+# Local Claude Code settings
+.claude/settings.local.json

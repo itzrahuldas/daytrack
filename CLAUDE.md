@@ -164,6 +164,12 @@ comes from the theme; no screen hard-codes a hex value (DayTrackColors through a
   overdue = ANNOYED, more than 30 minutes overdue = ANGRY, from the review time on = SLEEPING, otherwise HAPPY. The widget uses the
   brand colours (light and dark) and ignores "Use wallpaper colours". Debug > Design gallery shows every component in light and
   dark; Settings > Appearance has the wallpaper-colours switch and the Licences page.
+- Widget polish (later request, "make the widget more attractive"; same two sizes, same content and tap targets): the card background is a
+  soft diagonal gradient (white to pale purple in light, deep purple to surface in dark) with two faint circles, from drawables
+  (widget_bg_normal) whose colours live in res/values and values-night (dt_widget_*). Buddy sits on a round disc inside the ring. While a
+  checkpoint is overdue the whole card turns coral (widget_bg_overdue, #FF8A7A to #FF6B6B) with dark text, a dark round or pill button
+  and a pale disc behind Buddy, in both themes (this replaces "only the button turns coral" for the card; the small widget's button is
+  dark on the coral card). The large widget shows "DAYTRACK" and the date on top, and "n of 5" next to the progress dots.
 
 13. Redesigned screens (Phase 16; Phase 17 is item 14). Mockups: docs/design/ (Welcome, Today on track, Today running late,
 Widgets). The widgets were already built with Phase 15.
@@ -399,5 +405,5 @@ anything I must do by hand.
 - If this brief and docs/PLAN.md disagree, this brief wins.
 
 ## Local build notes (this PC)
-- JDK: Android Studio's bundled JBR at `D:\for projects\jbr` (set JAVA_HOME to it). SDK: `C:\Users\Rahul\AppData\Local\Android\Sdk`.
+- JDK: Android Studio's bundled JBR at `D:\for projects\jbr` (set JAVA_HOME to it). SDK: `%LOCALAPPDATA%\Android\Sdk`.
 - Only compile platform android-37.0 is installed, so Compose BOM is pinned to 2026.09.00 (newer Compose needs compileSdk 37.1).
